@@ -1,13 +1,46 @@
+import hmac
 import os
 from datetime import date, timedelta
-from flask import Flask, flash, redirect, render_template, request, url_for
+from flask import Flask, flash, redirect, render_template, request, session, url_for
 from models import DailyMessManager, Meal, SpecialMeal
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-daily-mess-key")
+COOK_PASSCODE = os.environ.get("COOK_PASSCODE", "")
 
 manager = DailyMessManager("daily_menus.json")
 MEAL_TYPES = ["Breakfast", "Lunch", "Snacks", "Dinner"]
+
+
+def is_cook_logged_in() -> bool:
+    return bool(session.get("is_cook"))
+
+
+@app.route("/cook/login", methods=["GET", "POST"])
+def cook_login():
+    next_date = (request.args.get("date") or request.form.get("date") or "").strip()
+
+    if request.method == "POST":
+        entered = request.form.get("passcode", "")
+        if not COOK_PASSCODE:
+            flash("Cook PIN is not configured on the server yet. Set COOK_PASSCODE in Render.", "error")
+        elif hmac.compare_digest(entered, COOK_PASSCODE):
+            session["is_cook"] = True
+            flash("Cook mode unlocked.", "success")
+            if next_date:
+                return redirect(url_for("cook", date=next_date))
+            return redirect(url_for("cook"))
+        else:
+            flash("Invalid cook PIN.", "error")
+
+    return render_template("cook_login.html", date=next_date)
+
+
+@app.route("/cook/logout")
+def cook_logout():
+    session.pop("is_cook", None)
+    flash("Logged out of cook mode.", "info")
+    return redirect(url_for("home"))
 
 
 @app.route("/")
@@ -25,12 +58,18 @@ def home():
         prev_date=(target_date - timedelta(days=1)).isoformat(),
         next_date=(target_date + timedelta(days=1)).isoformat(),
         menu=menu,
+        is_cook=is_cook_logged_in(),
     )
 
 
 @app.route("/cook", methods=["GET", "POST"])
 def cook():
     today_str = date.today().isoformat()
+    requested_date = (request.args.get("date") or request.form.get("menu_date") or today_str).strip()
+
+    if not is_cook_logged_in():
+        return redirect(url_for("cook_login", date=requested_date))
+
     initial_date, _ = manager.parse_date(request.args.get("date") or today_str)
 
     form_data = {
@@ -62,7 +101,12 @@ def cook():
 
         if not date_ok:
             flash("Please enter a valid date (YYYY-MM-DD).", "error")
-            return render_template("cook.html", meal_types=MEAL_TYPES, form_data=form_data)
+            return render_template(
+                "cook.html",
+                meal_types=MEAL_TYPES,
+                form_data=form_data,
+                is_cook=True,
+            )
 
         if action == "delete_meal":
             removed = manager.delete_meal(target_date, form_data["meal_type"])
@@ -84,7 +128,12 @@ def cook():
         if errors:
             for err in errors:
                 flash(err, "error")
-            return render_template("cook.html", meal_types=MEAL_TYPES, form_data=form_data)
+            return render_template(
+                "cook.html",
+                meal_types=MEAL_TYPES,
+                form_data=form_data,
+                is_cook=True,
+            )
 
         meal = (
             SpecialMeal(form_data["meal_type"], cleaned_items, form_data["timing"], note=form_data["note"])
@@ -99,7 +148,12 @@ def cook():
     if existing and existing.note:
         form_data["day_note"] = existing.note
 
-    return render_template("cook.html", meal_types=MEAL_TYPES, form_data=form_data)
+    return render_template(
+        "cook.html",
+        meal_types=MEAL_TYPES,
+        form_data=form_data,
+        is_cook=True,
+    )
 
 
 if __name__ == "__main__":

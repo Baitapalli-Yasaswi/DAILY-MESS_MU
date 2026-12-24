@@ -8,12 +8,16 @@
         body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 24px; color: #222; }
         .container { max-width: 720px; margin: auto; }
         .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .nav { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .nav a, .date-form button { text-decoration: none; padding: 8px 12px; background: #e2e6ea; color: #222; border: none; border-radius: 6px; cursor: pointer; }
         .nav a.primary { background: #007bff; color: #fff; }
+        .nav a.secondary { background: #6c757d; color: #fff; }
         .date-form { display: flex; gap: 8px; align-items: center; margin: 14px 0; }
         .date-form input { padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; }
         .flash { padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-size: 14px; }
         .flash.error { background: #fdecea; color: #842029; border-left: 4px solid #dc3545; }
+        .flash.success { background: #e8f5e9; color: #1b5e20; border-left: 4px solid #28a745; }
+        .flash.info { background: #e7f1ff; color: #084298; border-left: 4px solid #0d6efd; }
         .note-box { background: #fff3cd; border-left: 5px solid #ff9800; padding: 12px 14px; border-radius: 6px; margin: 12px 0; }
         .card { background: #fff; padding: 16px; margin: 12px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
         .card.special { border-left: 5px solid #ff9800; background: #fffdf5; }
@@ -26,9 +30,14 @@
         <div class="top-bar">
             <h1>Daily Hostel Mess Menu</h1>
             <div class="nav">
-                <a href="/?date={{ prev_date }}">Prev Day</a>
-                <a href="/?date={{ next_date }}">Next Day</a>
-                <a href="/cook?date={{ target_date }}" class="primary">Update This Date</a>
+                <a href="{{ url_for('home', date=prev_date) }}">Prev Day</a>
+                <a href="{{ url_for('home', date=next_date) }}">Next Day</a>
+                {% if is_cook %}
+                    <a href="{{ url_for('cook', date=target_date) }}" class="primary">Update This Date</a>
+                    <a href="{{ url_for('cook_logout') }}" class="secondary">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('cook_login', date=target_date) }}" class="primary">Cook Login</a>
+                {% endif %}
             </div>
         </div>
 
@@ -38,7 +47,7 @@
             {% endfor %}
         {% endwith %}
 
-        <form class="date-form" method="GET" action="/">
+        <form class="date-form" method="GET" action="{{ url_for('home') }}">
             <label for="date">Date:</label>
             <input id="date" type="date" name="date" value="{{ target_date }}">
             <button type="submit">View</button>
@@ -60,7 +69,14 @@
                 </div>
             {% endfor %}
         {% else %}
-            <div class="card">No menu entered for {{ target_date }} yet. Click <strong>Update This Date</strong> to add today's meals.</div>
+            <div class="card">
+                No menu entered for {{ target_date }} yet.
+                {% if is_cook %}
+                    Click <strong>Update This Date</strong> to add today's meals.
+                {% else %}
+                    Check back later or use <strong>Cook Login</strong> if you are mess staff.
+                {% endif %}
+            </div>
         {% endif %}
     </div>
 </body>
