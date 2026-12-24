@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Hostel Mess Menu</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 24px; color: #222; }
+        .container { max-width: 720px; margin: auto; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .nav a, .date-form button { text-decoration: none; padding: 8px 12px; background: #e2e6ea; color: #222; border: none; border-radius: 6px; cursor: pointer; }
+        .nav a.primary { background: #007bff; color: #fff; }
+        .date-form { display: flex; gap: 8px; align-items: center; margin: 14px 0; }
+        .date-form input { padding: 7px 10px; border: 1px solid #ccc; border-radius: 6px; }
+        .flash { padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-size: 14px; }
+        .flash.error { background: #fdecea; color: #842029; border-left: 4px solid #dc3545; }
+        .note-box { background: #fff3cd; border-left: 5px solid #ff9800; padding: 12px 14px; border-radius: 6px; margin: 12px 0; }
+        .card { background: #fff; padding: 16px; margin: 12px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+        .card.special { border-left: 5px solid #ff9800; background: #fffdf5; }
+        .badge { background: #ff9800; color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 4px; float: right; }
+        .meta { color: #555; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="top-bar">
+            <h1>Daily Hostel Mess Menu</h1>
+            <div class="nav">
+                <a href="/?date={{ prev_date }}">Prev Day</a>
+                <a href="/?date={{ next_date }}">Next Day</a>
+                <a href="/cook?date={{ target_date }}" class="primary">Update This Date</a>
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in messages %}
+                <div class="flash {{ cat }}">{{ msg }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form class="date-form" method="GET" action="/">
+            <label for="date">Date:</label>
+            <input id="date" type="date" name="date" value="{{ target_date }}">
+            <button type="submit">View</button>
+        </form>
+
+        <p class="meta">Showing <strong>{{ target_date }}</strong> ({{ day_name }})</p>
+
+        {% if menu and menu.note %}
+            <div class="note-box"><strong>Day Note:</strong> {{ menu.note }}</div>
+        {% endif %}
+
+        {% if menu and menu.get_meals() %}
+            {% for meal in menu.get_meals() %}
+                <div class="card {% if meal.is_special %}special{% endif %}">
+                    {% if meal.is_special %}<span class="badge">{{ meal.note }}</span>{% endif %}
+                    <h3>{{ meal.meal_type }}</h3>
+                    <p class="meta">Timing: {{ meal.timing }}</p>
+                    <p><strong>Items:</strong> {{ meal.get_formatted_items() }}</p>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="card">No menu entered for {{ target_date }} yet. Click <strong>Update This Date</strong> to add today's meals.</div>
+        {% endif %}
+    </div>
+</body>
+</html>

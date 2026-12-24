@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cook Daily Entry</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f9; margin: 0; padding: 24px; color: #222; }
+        .container { max-width: 620px; margin: auto; background: #fff; padding: 24px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+        label { display: block; margin-top: 14px; font-weight: bold; }
+        input, select { width: 100%; padding: 9px; margin-top: 6px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        .inline { display: flex; gap: 8px; align-items: center; margin-top: 14px; font-weight: normal; }
+        .inline input { width: auto; margin: 0; }
+        .actions { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        button { padding: 10px 16px; border: none; border-radius: 5px; color: #fff; cursor: pointer; }
+        .save { background: #28a745; }
+        .del { background: #dc3545; }
+        .flash { padding: 10px 14px; border-radius: 6px; margin: 10px 0; font-size: 14px; }
+        .flash.error { background: #fdecea; color: #842029; border-left: 4px solid #dc3545; }
+        .flash.success { background: #e8f5e9; color: #1b5e20; border-left: 4px solid #28a745; }
+        .flash.info { background: #e7f1ff; color: #084298; border-left: 4px solid #0d6efd; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cook Daily Menu Entry</h1>
+        <a href="/?date={{ form_data.menu_date }}">Back to Student View</a>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for cat, msg in messages %}
+                <div class="flash {{ cat }}">{{ msg }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST" novalidate>
+            <label for="menu_date">Date</label>
+            <input id="menu_date" type="date" name="menu_date" value="{{ form_data.menu_date }}">
+
+            <label for="day_note">Day Note (optional, e.g., Festival / Guest Lunch)</label>
+            <input id="day_note" type="text" name="day_note" value="{{ form_data.day_note }}">
+
+            <label for="meal_type">Meal</label>
+            <select id="meal_type" name="meal_type">
+                {% for m in meal_types %}
+                    <option value="{{ m }}" {% if m == form_data.meal_type %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+
+            <label for="timing">Timing</label>
+            <input id="timing" type="text" name="timing" value="{{ form_data.timing }}" placeholder="12:30 PM - 2:00 PM">
+
+            <label for="items">Items (comma-separated)</label>
+            <input id="items" type="text" name="items" value="{{ form_data.items }}" placeholder="Dal, Rice, Roti, Salad">
+
+            <label class="inline">
+                <input type="checkbox" name="is_special" {% if form_data.is_special %}checked{% endif %}>
+                Mark as Special Meal
+            </label>
+
+            <label for="note">Special Label (optional)</label>
+            <input id="note" type="text" name="note" value="{{ form_data.note }}" placeholder="Festival Special">
+
+            <div class="actions">
+                <button type="submit" name="action" value="save" class="save">Save / Update Meal</button>
+                <button type="submit" name="action" value="delete_meal" class="del">Delete Selected Meal</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
